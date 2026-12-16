@@ -1,59 +1,61 @@
 # Pokedex 2.0
 
-Pokédex web con los primeros 1000 pokemones, hecha con **FastAPI** y **SQLite**. Permite buscar, ver detalles, agregar, editar y eliminar pokemones (CRUD completo) desde una interfaz oscura y responsiva.
+A web Pokédex with the first 1000 Pokémon, built with **FastAPI** and **SQLite**. You can search, view details, add, edit and delete Pokémon (full CRUD) from a dark, responsive interface.
 
-**Demo en línea:** https://pokedex-chafa.onrender.com/
+**Live demo:** https://pokedex-chafa.onrender.com/
 
-## Características
+> The user interface is in Spanish.
 
-- **Búsqueda instantánea** por nombre o número (`pikachu`, `25` o `#025`), sin presionar Enter.
-- **Orden aleatorio**: un botón baraja las tarjetas y otro las vuelve a ordenar por número.
-- **Detalles de cada pokemón** al hacer clic en su tarjeta: tipos, categoría, descripción, altura, peso, habilidades y estadísticas base, en español.
-- **Agregar, editar y eliminar** pokemones desde ventanas modales, con vista previa de la imagen.
-- **Diseño responsivo**: se adapta a computadora, tablet y celular.
-- **Validación** en el backend: no se aceptan nombres vacíos ni URLs de imagen inválidas.
+## Features
 
-## Tecnologías
+- **Instant search** by name or number (`pikachu`, `25` or `#025`), no need to press Enter.
+- **Random order**: one button shuffles the cards and another sorts them back by number.
+- **Pokémon details** when clicking a card: types, category, description, height, weight, abilities and base stats (shown in Spanish).
+- **Add, edit and delete** Pokémon from modal windows, with an image preview.
+- **Responsive design**: adapts to desktop, tablet and mobile.
+- **Backend validation**: empty names and invalid image URLs are rejected.
 
-| Parte | Herramienta |
+## Tech stack
+
+| Part | Tool |
 |---|---|
 | Backend | Python, FastAPI, Uvicorn |
-| Base de datos | SQLite |
-| Frontend | HTML, CSS y JavaScript (sin frameworks), plantillas Jinja2 |
-| Datos | [PokeAPI](https://pokeapi.co/) |
-| Despliegue | Docker, Render |
+| Database | SQLite |
+| Frontend | HTML, CSS and JavaScript (no frameworks), Jinja2 templates |
+| Data | [PokeAPI](https://pokeapi.co/) |
+| Deployment | Docker, Render |
 
-## Estructura del proyecto
+## Project structure
 
 ```
-├── main.py              # App de FastAPI: rutas de la página y de la API
-├── database.py          # Funciones para leer y escribir en la base de datos
-├── seed.py              # Descarga los pokemones de PokeAPI y llena la base de datos
+├── main.py              # FastAPI app: page and API routes
+├── database.py          # Functions to read from and write to the database
+├── seed.py              # Downloads the Pokémon from PokeAPI and fills the database
 ├── templates/
-│   └── index.html       # Interfaz (HTML, CSS y JavaScript)
-├── requirements.txt     # Dependencias de Python
-├── Dockerfile           # Imagen de Docker para el despliegue
-└── start.sh             # Arranque en Docker: llena la BD si está vacía e inicia el servidor
+│   └── index.html       # User interface (HTML, CSS and JavaScript)
+├── requirements.txt     # Python dependencies
+├── Dockerfile           # Docker image used for deployment
+└── start.sh             # Docker entrypoint: seeds the DB if it is empty and starts the server
 ```
 
-## Descarga y uso
+## Download and usage
 
-### Requisitos
+### Requirements
 
-- [Python](https://www.python.org/downloads/) 3.12 o superior
+- [Python](https://www.python.org/downloads/) 3.12 or later
 - [Git](https://git-scm.com/downloads)
-- Conexión a internet: se usa para descargar los pokemones la primera vez, y las imágenes y los detalles se cargan desde PokeAPI.
+- An internet connection: it is used to download the Pokémon the first time, and images and details are loaded from PokeAPI.
 
-### 1. Clonar el repositorio
+### 1. Clone the repository
 
 ```bash
 git clone https://github.com/liddell4alex/pokedex2.0.git
 cd pokedex2.0
 ```
 
-### 2. Crear y activar un entorno virtual
+### 2. Create and activate a virtual environment
 
-Así las dependencias quedan dentro del proyecto y no se mezclan con las del sistema.
+This keeps the dependencies inside the project instead of mixing them with the system ones.
 
 **Linux / macOS**
 ```bash
@@ -67,62 +69,62 @@ python -m venv .venv
 .venv\Scripts\Activate.ps1
 ```
 
-> Si PowerShell no permite ejecutar el script de activación, ejecuta primero:
+> If PowerShell does not allow running the activation script, run this first:
 > `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`
 
-Cuando el entorno está activo, la terminal muestra `(.venv)` al inicio de la línea.
+While the environment is active, the terminal shows `(.venv)` at the start of the line.
 
-### 3. Instalar las dependencias
+### 3. Install the dependencies
 
 ```bash
 pip install -r requirements.txt
 ```
 
-### 4. Llenar la base de datos
+### 4. Fill the database
 
 ```bash
 python seed.py
 ```
 
-Descarga los 1000 pokemones de PokeAPI y los guarda en `pokemon.db`. Solo hace falta la primera vez.
+This downloads the 1000 Pokémon from PokeAPI and stores them in `pokemon.db`. You only need to do it once.
 
-### 5. Iniciar el servidor
+### 5. Start the server
 
 ```bash
 uvicorn main:app --reload
 ```
 
-Abre **http://localhost:8000** en el navegador. `--reload` reinicia el servidor solo cada vez que guardas un cambio en el código. Para detenerlo, presiona `Ctrl + C`.
+Open **http://localhost:8000** in your browser. `--reload` restarts the server automatically every time you save a change to the code. Press `Ctrl + C` to stop it.
 
-La próxima vez solo necesitas activar el entorno virtual (paso 2) e iniciar el servidor (paso 5).
+Next time you only need to activate the virtual environment (step 2) and start the server (step 5).
 
-### Volver a empezar con los datos originales
+### Starting over with the original data
 
-Los cambios que hagas (agregar, editar, eliminar) se guardan en `pokemon.db`. Para restaurar la lista original, borra ese archivo y vuelve a ejecutar `python seed.py`.
+Your changes (adding, editing, deleting) are saved in `pokemon.db`. To restore the original list, delete that file and run `python seed.py` again.
 
-### Opcional: con Docker
+### Optional: with Docker
 
-Si tienes [Docker](https://docs.docker.com/get-docker/), no necesitas instalar Python:
+If you have [Docker](https://docs.docker.com/get-docker/), you don't need to install Python:
 
 ```bash
 docker build -t pokedex .
 docker run -p 8000:8000 -v pokedex-data:/data pokedex
 ```
 
-La primera vez, el contenedor llena la base de datos automáticamente. El volumen `pokedex-data` conserva los cambios aunque se borre el contenedor.
+The first time it runs, the container fills the database automatically. The `pokedex-data` volume keeps your changes even if the container is removed.
 
 ## API
 
-La interfaz usa estas rutas. También se pueden probar desde la documentación interactiva que genera FastAPI en **http://localhost:8000/docs**.
+The interface uses these routes. You can also try them from the interactive documentation that FastAPI generates at **http://localhost:8000/docs**.
 
-| Método | Ruta | Descripción |
+| Method | Route | Description |
 |---|---|---|
-| `GET` | `/` | Página principal con todos los pokemones |
-| `POST` | `/post` | Agrega un pokemón |
-| `PUT` | `/put/{id}` | Edita el pokemón con ese id |
-| `DELETE` | `/delete/{id}` | Elimina el pokemón con ese id |
+| `GET` | `/` | Main page with every Pokémon |
+| `POST` | `/post` | Adds a Pokémon |
+| `PUT` | `/put/{id}` | Edits the Pokémon with that id |
+| `DELETE` | `/delete/{id}` | Deletes the Pokémon with that id |
 
-`POST` y `PUT` reciben un JSON como este:
+`POST` and `PUT` take a JSON body like this one:
 
 ```json
 {
@@ -131,16 +133,16 @@ La interfaz usa estas rutas. También se pueden probar desde la documentación i
 }
 ```
 
-### Variables de entorno
+### Environment variables
 
-| Variable | Valor por defecto | Uso |
+| Variable | Default | Purpose |
 |---|---|---|
-| `DB_PATH` | `pokemon.db` | Ruta del archivo de la base de datos |
+| `DB_PATH` | `pokemon.db` | Path to the database file |
 
-## Créditos
+## Credits
 
-Datos e imágenes de [PokeAPI](https://pokeapi.co/). Pokémon y sus nombres son marcas de Nintendo, Game Freak y The Pokémon Company; este es un proyecto de práctica sin fines comerciales.
+Data and images from [PokeAPI](https://pokeapi.co/). Pokémon and Pokémon character names are trademarks of Nintendo, Game Freak and The Pokémon Company; this is a non-commercial practice project.
 
-## Licencia
+## License
 
-Este proyecto está bajo la licencia [GPL-3.0](LICENSE).
+This project is licensed under the [GPL-3.0](LICENSE) license.
