@@ -8,6 +8,7 @@
         <style>
             /* ===== Paleta y variables ===== */
             :root {
+                color-scheme: dark;
                 --bg: #0c0809;
                 --surface: #161012;
                 --surface-2: #1f1517;
@@ -213,6 +214,20 @@
 
             .card[hidden] { display: none; }   /* Necesario porque display:flex anula el atributo hidden */
 
+            /* Botón invisible que cubre toda la tarjeta para abrir los detalles.
+               Los botones de editar/eliminar quedan por encima (z-index) */
+            .card-open {
+                position: absolute;
+                inset: 0;
+                z-index: 1;
+                border: 0;
+                border-radius: inherit;
+                background: transparent;
+                cursor: pointer;
+            }
+
+            .card-actions { z-index: 2; }
+
             .card:hover {
                 transform: translateY(-3px);
                 border-color: var(--accent-dark);
@@ -384,6 +399,166 @@
                 background: var(--surface-2);
             }
 
+            /* ===== Modal de detalles ===== */
+            dialog.detalles {
+                width: min(760px, 100% - 2rem);
+                scrollbar-color: var(--border-strong) transparent;   /* Barra de scroll oscura */
+            }
+
+            .icon-close {
+                display: grid;
+                place-items: center;
+                width: 34px;
+                height: 34px;
+                border: 0;
+                border-radius: 9px;
+                background: transparent;
+                color: var(--muted);
+                cursor: pointer;
+            }
+            .icon-close:hover { background: var(--surface-2); color: var(--text); }
+            .icon-close svg { width: 18px; height: 18px; }
+
+            .det-grid {
+                display: grid;
+                grid-template-columns: 240px 1fr;
+            }
+
+            /* Columna izquierda: imagen, número, nombre y tipos */
+            .det-hero {
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                gap: 0.35rem;
+                padding: 1.5rem 1.2rem;
+                text-align: center;
+                border-right: 1px solid var(--border);
+                background: radial-gradient(circle at 50% 35%, rgba(226, 59, 63, 0.2), transparent 70%);
+            }
+
+            .det-hero img {
+                width: 180px;
+                height: 180px;
+                object-fit: contain;
+                image-rendering: pixelated;
+            }
+
+            .det-hero .card-number { font-size: 0.9rem; }
+            .det-hero h3 { margin: 0; font-size: 1.5rem; }
+            .det-genus { color: var(--muted); font-size: 0.9rem; min-height: 1.2em; }
+
+            .tipos {
+                display: flex;
+                flex-wrap: wrap;
+                justify-content: center;
+                gap: 0.4rem;
+                margin-top: 0.5rem;
+            }
+
+            .tipo {
+                padding: 0.25rem 0.7rem;
+                border-radius: 999px;
+                font-size: 0.78rem;
+                font-weight: 700;
+                letter-spacing: 0.03em;
+                text-transform: uppercase;
+                color: #fff;
+                background: var(--tipo, var(--border-strong));
+                text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+            }
+
+            /* Columna derecha: descripción, datos y estadísticas */
+            .det-info {
+                display: grid;
+                gap: 1.3rem;
+                align-content: start;
+                padding: 1.5rem;
+            }
+
+            .det-descripcion {
+                margin: 0;
+                color: var(--text);
+                line-height: 1.6;
+            }
+
+            .det-seccion h4 {
+                margin: 0 0 0.6rem;
+                font-size: 0.78rem;
+                font-weight: 700;
+                letter-spacing: 0.08em;
+                text-transform: uppercase;
+                color: var(--muted);
+            }
+
+            .datos {
+                display: grid;
+                grid-template-columns: repeat(3, 1fr);
+                gap: 0.6rem;
+            }
+
+            .dato {
+                padding: 0.65rem 0.8rem;
+                border-radius: 10px;
+                background: var(--surface-2);
+                border: 1px solid var(--border);
+            }
+
+            .dato span {
+                display: block;
+                font-size: 0.75rem;
+                color: var(--muted);
+            }
+
+            .dato strong { font-size: 0.95rem; }
+
+            .stats { display: grid; gap: 0.45rem; }
+
+            .stat {
+                display: grid;
+                grid-template-columns: 92px 34px 1fr;
+                align-items: center;
+                gap: 0.6rem;
+                font-size: 0.85rem;
+            }
+
+            .stat-nombre { color: var(--muted); }
+            .stat-valor { font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+
+            .barra {
+                height: 7px;
+                border-radius: 999px;
+                background: var(--surface-2);
+                overflow: hidden;
+            }
+
+            .barra div {
+                height: 100%;
+                border-radius: inherit;
+                background: linear-gradient(90deg, var(--accent-dark), var(--accent));
+                transition: width 0.6s ease-out;
+            }
+
+            .stat.total { padding-top: 0.4rem; border-top: 1px solid var(--border); }
+            .stat.total .stat-valor { color: var(--accent); }
+
+            .det-estado {
+                padding: 2rem 0;
+                text-align: center;
+                color: var(--muted);
+            }
+
+            .spinner {
+                width: 28px;
+                height: 28px;
+                margin: 0 auto 0.8rem;
+                border: 3px solid var(--border-strong);
+                border-top-color: var(--accent);
+                border-radius: 50%;
+                animation: girar 0.8s linear infinite;
+            }
+
+            @keyframes girar { to { transform: rotate(360deg); } }
+
             /* ===== Notificaciones (toasts) ===== */
             .toasts {
                 position: fixed;
@@ -424,6 +599,13 @@
                 }
                 .card-body { padding: 0.35rem 0.75rem 0.8rem; }
                 .card-name { font-size: 0.95rem; }
+                .det-grid { grid-template-columns: 1fr; }   /* En móvil las columnas se apilan */
+                .det-hero { border-right: 0; border-bottom: 1px solid var(--border); padding: 1rem; }
+                .det-hero img { width: 140px; height: 140px; }
+                .det-info { padding: 1.2rem; }
+                .datos { grid-template-columns: 1fr 1fr; }
+                .dato:last-child { grid-column: 1 / -1; }   /* Habilidades ocupa toda la fila */
+                .stat { grid-template-columns: 78px 30px 1fr; }
                 .toasts { left: 1rem; right: 1rem; }
                 .toast { max-width: none; }
             }
@@ -465,6 +647,7 @@
             <section class="grid" id="grid">
                 {% for p in pokemon %}
                 <article class="card" data-pokemonsin="{{ p.name }}" data-id="{{ p.id }}">
+                    <button type="button" class="card-open" aria-label="Ver detalles de {{ p.name }}"></button>
                     <div class="card-media">
                         <!-- loading="lazy": solo descarga las imágenes que están cerca de la pantalla -->
                         <img src="{{ p.image }}" alt="{{ p.name }}" loading="lazy" decoding="async">
@@ -529,6 +712,30 @@
             <div class="modal-footer">
                 <button type="button" class="btn btn-ghost" data-cerrar>Cancelar</button>
                 <button type="button" class="btn btn-danger" id="confirmar-eliminar">Eliminar</button>
+            </div>
+        </dialog>
+
+        <!-- Modal de detalles (se llena con datos de PokeAPI al hacer clic en una tarjeta) -->
+        <dialog id="modal-detalles" class="detalles" aria-labelledby="det-nombre">
+            <div class="modal-header">
+                <h2>Detalles</h2>
+                <button type="button" class="icon-close" data-cerrar aria-label="Cerrar">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+                </button>
+            </div>
+            <div class="det-grid">
+                <div class="det-hero">
+                    <img id="det-imagen" alt="">
+                    <span class="card-number" id="det-numero"></span>
+                    <h3 id="det-nombre"></h3>
+                    <span class="det-genus" id="det-genus"></span>
+                    <div class="tipos" id="det-tipos"></div>
+                </div>
+                <div class="det-info" id="det-info"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-ghost" id="det-editar">Editar</button>
+                <button type="button" class="btn btn-primary" data-cerrar>Cerrar</button>
             </div>
         </dialog>
 
@@ -762,6 +969,198 @@
                 } else {
                     toast(await mensajeDeError(respuesta, "Error al intentar eliminar"), "error");
                 }
+            });
+        </script>
+
+        <!-- Para ver los detalles de un pokemón -->
+        <script>
+            const modalDetalles = document.getElementById("modal-detalles");
+            const detInfo = document.getElementById("det-info");
+            const cacheDetalles = new Map();   // nombre -> datos ya descargados (evita repetir peticiones)
+            let cardDetalles = null;           // Tarjeta cuyo detalle está abierto
+            let peticionActual = 0;            // Para descartar respuestas viejas si se abre otro pokemón
+
+            // Traducciones y colores de los tipos
+            const TIPOS = {
+                normal:   ["Normal", "#9a9a7a"],   fire:    ["Fuego", "#e0642a"],     water:  ["Agua", "#4f7fe0"],
+                electric: ["Eléctrico", "#d9a91c"], grass:  ["Planta", "#5fa83c"],    ice:    ["Hielo", "#5bbcbc"],
+                fighting: ["Lucha", "#b0302a"],    poison:  ["Veneno", "#94409a"],    ground: ["Tierra", "#c2a254"],
+                flying:   ["Volador", "#8f7fd8"],  psychic: ["Psíquico", "#e8507e"],  bug:    ["Bicho", "#93a32a"],
+                rock:     ["Roca", "#a8933a"],     ghost:   ["Fantasma", "#6a5492"],  dragon: ["Dragón", "#6a3ce8"],
+                dark:     ["Siniestro", "#6a5446"], steel:  ["Acero", "#9a9ab8"],     fairy:  ["Hada", "#d685ad"]
+            };
+
+            const STATS = {
+                "hp": "PS", "attack": "Ataque", "defense": "Defensa",
+                "special-attack": "At. Esp.", "special-defense": "Def. Esp.", "speed": "Velocidad"
+            };
+
+            // Busca en una lista de PokeAPI el texto en español (o en inglés si no hay)
+            function enEspanol(lista, campo) {
+                const es = lista.filter(x => x.language.name === "es");
+                const en = lista.filter(x => x.language.name === "en");
+                const item = es.at(-1) || en.at(-1);   // La entrada más reciente
+                return item ? item[campo] : "";
+            }
+
+            async function pedirJSON(url) {
+                const r = await fetch(url);
+                if (!r.ok) throw Object.assign(new Error("HTTP " + r.status), { status: r.status });
+                return r.json();
+            }
+
+            // Descarga los datos del pokemón, su especie (descripción) y sus habilidades en español
+            async function cargarDetalles(nombre) {
+                if (cacheDetalles.has(nombre)) return cacheDetalles.get(nombre);
+
+                const poke = await pedirJSON(`https://pokeapi.co/api/v2/pokemon/${encodeURIComponent(nombre)}`);
+
+                // Las tres peticiones extra se hacen en paralelo; si alguna falla, se usa el dato en inglés
+                const [especie, ...habilidades] = await Promise.all([
+                    pedirJSON(poke.species.url).catch(() => null),
+                    ...poke.abilities.map(a => pedirJSON(a.ability.url).catch(() => null))
+                ]);
+
+                const datos = {
+                    tipos: poke.types.map(t => t.type.name),
+                    altura: poke.height / 10,   // PokeAPI usa decímetros
+                    peso: poke.weight / 10,     // y hectogramos
+                    stats: poke.stats.map(s => ({ nombre: s.stat.name, valor: s.base_stat })),
+                    habilidades: poke.abilities.map((a, i) => ({
+                        nombre: (habilidades[i] && enEspanol(habilidades[i].names, "name")) || a.ability.name.replaceAll("-", " "),
+                        oculta: a.is_hidden
+                    })),
+                    categoria: especie ? enEspanol(especie.genera, "genus") : "",
+                    descripcion: especie
+                        ? enEspanol(especie.flavor_text_entries, "flavor_text")
+                              .replace(/[\n\f\u00ad]+/g, " ")        // Los textos vienen con saltos de línea raros
+                              .replace(/POKéMON/g, "Pokémon")
+                        : ""
+                };
+
+                cacheDetalles.set(nombre, datos);
+                return datos;
+            }
+
+            // Crea un elemento con clase y texto (textContent evita inyectar HTML)
+            function el(etiqueta, clase, texto) {
+                const e = document.createElement(etiqueta);
+                if (clase) e.className = clase;
+                if (texto !== undefined) e.textContent = texto;
+                return e;
+            }
+
+            function mostrarEstado(mensaje, cargando) {
+                detInfo.replaceChildren();
+                const estado = el("div", "det-estado");
+                if (cargando) estado.appendChild(el("div", "spinner"));
+                estado.appendChild(el("div", "", mensaje));
+                detInfo.appendChild(estado);
+            }
+
+            function pintarDetalles(datos) {
+                // Tipos
+                const tipos = document.getElementById("det-tipos");
+                tipos.replaceChildren(...datos.tipos.map(function (t) {
+                    const [nombre, color] = TIPOS[t] || [t, ""];
+                    const badge = el("span", "tipo", nombre);
+                    if (color) badge.style.setProperty("--tipo", color);
+                    return badge;
+                }));
+
+                document.getElementById("det-genus").textContent = datos.categoria;
+                detInfo.replaceChildren();
+
+                if (datos.descripcion) detInfo.appendChild(el("p", "det-descripcion", datos.descripcion));
+
+                // Altura, peso y habilidades
+                const seccionDatos = el("div", "det-seccion");
+                seccionDatos.appendChild(el("h4", "", "Datos"));
+                const grid = el("div", "datos");
+                const dato = (titulo, valor) => {
+                    const d = el("div", "dato");
+                    d.append(el("span", "", titulo), el("strong", "", valor));
+                    return d;
+                };
+                grid.append(
+                    dato("Altura", `${datos.altura.toLocaleString("es")} m`),
+                    dato("Peso", `${datos.peso.toLocaleString("es")} kg`),
+                    dato("Habilidades", datos.habilidades.map(h => h.nombre + (h.oculta ? " (oculta)" : "")).join(", "))
+                );
+                seccionDatos.appendChild(grid);
+                detInfo.appendChild(seccionDatos);
+
+                // Estadísticas base con barras (255 es el máximo posible de una estadística)
+                const seccionStats = el("div", "det-seccion");
+                seccionStats.appendChild(el("h4", "", "Estadísticas base"));
+                const stats = el("div", "stats");
+                const barras = [];
+
+                const filaStat = (nombre, valor, porcentaje, clase) => {
+                    const fila = el("div", "stat" + (clase ? " " + clase : ""));
+                    const barra = el("div", "barra");
+                    const relleno = el("div");
+                    relleno.style.width = "0%";
+                    barra.appendChild(relleno);
+                    barras.push([relleno, porcentaje]);
+                    fila.append(el("span", "stat-nombre", nombre), el("span", "stat-valor", valor), barra);
+                    return fila;
+                };
+
+                let total = 0;
+                for (const s of datos.stats) {
+                    total += s.valor;
+                    stats.appendChild(filaStat(STATS[s.nombre] || s.nombre, s.valor, Math.min(100, s.valor / 255 * 100)));
+                }
+                stats.appendChild(filaStat("Total", total, Math.min(100, total / 720 * 100), "total"));
+
+                seccionStats.appendChild(stats);
+                detInfo.appendChild(seccionStats);
+
+                // Las barras empiezan en 0 y crecen en el siguiente cuadro (animación)
+                requestAnimationFrame(() => requestAnimationFrame(() => {
+                    barras.forEach(([relleno, porcentaje]) => relleno.style.width = porcentaje + "%");
+                }));
+            }
+
+            async function abrirDetalles(card) {
+                cardDetalles = card;
+                const nombre = card.dataset.pokemonsin;
+                const img = card.querySelector(".card-media img");
+                const peticion = ++peticionActual;
+
+                // Lo que ya se sabe de la base de datos se muestra al instante
+                document.getElementById("det-imagen").src = img.src;
+                document.getElementById("det-imagen").alt = nombre;
+                document.getElementById("det-numero").textContent = card.querySelector(".card-number").textContent;
+                document.getElementById("det-nombre").textContent = card.querySelector(".card-name").textContent;
+                document.getElementById("det-genus").textContent = "";
+                document.getElementById("det-tipos").replaceChildren();
+                mostrarEstado("Cargando datos…", true);
+                modalDetalles.showModal();
+
+                try {
+                    const datos = await cargarDetalles(nombre.trim().toLowerCase().replace(/\s+/g, "-"));
+                    if (peticion !== peticionActual) return;   // Ya se abrió otro pokemón
+                    pintarDetalles(datos);
+                } catch (error) {
+                    if (peticion !== peticionActual) return;
+                    mostrarEstado(error.status === 404
+                        ? "PokeAPI no tiene información de un pokemón con este nombre."
+                        : "No se pudieron cargar los detalles. Revisa tu conexión.");
+                }
+            }
+
+            // Un solo listener para todas las tarjetas (delegación de eventos)
+            document.getElementById("grid").addEventListener("click", function (event) {
+                const boton = event.target.closest(".card-open");
+                if (boton) abrirDetalles(boton.closest(".card"));
+            });
+
+            // "Editar" desde los detalles: cierra este modal y abre el de edición
+            document.getElementById("det-editar").addEventListener("click", function () {
+                modalDetalles.close();
+                if (cardDetalles) cardDetalles.querySelector(".editar").click();
             });
         </script>
     </body>
