@@ -7,6 +7,7 @@ Pokédex web con los primeros 1000 pokemones, hecha con **FastAPI** y **SQLite**
 ## Características
 
 - **Búsqueda instantánea** por nombre o número (`pikachu`, `25` o `#025`), sin presionar Enter.
+- **Orden aleatorio**: un botón baraja las tarjetas y otro las vuelve a ordenar por número.
 - **Detalles de cada pokemón** al hacer clic en su tarjeta: tipos, categoría, descripción, altura, peso, habilidades y estadísticas base, en español.
 - **Agregar, editar y eliminar** pokemones desde ventanas modales, con vista previa de la imagen.
 - **Diseño responsivo**: se adapta a computadora, tablet y celular.

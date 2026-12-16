@@ -28,6 +28,9 @@
 
             *, *::before, *::after { box-sizing: border-box; }
 
+            /* El atributo hidden debe ocultar siempre, aunque la clase tenga display:flex u otro */
+            [hidden] { display: none !important; }
+
             body {
                 margin: 0;
                 min-height: 100vh;
@@ -178,10 +181,26 @@
             /* ===== Barra de resumen ===== */
             .summary {
                 display: flex;
+                flex-wrap: wrap;
                 justify-content: space-between;
-                align-items: baseline;
-                gap: 1rem;
+                align-items: center;
+                gap: 0.8rem 1rem;
                 padding-block: 1.6rem 1rem;
+            }
+
+            .summary-actions {
+                display: flex;
+                align-items: center;
+                gap: 0.6rem;
+            }
+
+            .btn-sm { padding: 0.45rem 0.8rem; font-size: 0.85rem; }
+            .btn-sm svg { width: 16px; height: 16px; }
+
+            /* Pequeña animación de las tarjetas al reordenarse */
+            .grid.barajando .card { animation: aparecer 0.35s ease-out; }
+            @keyframes aparecer {
+                from { opacity: 0; transform: scale(0.96); }
             }
 
             .summary h2 {
@@ -211,8 +230,6 @@
                 overflow: hidden;
                 transition: transform 0.18s, border-color 0.18s, box-shadow 0.18s, opacity 0.25s;
             }
-
-            .card[hidden] { display: none; }   /* Necesario porque display:flex anula el atributo hidden */
 
             /* Botón invisible que cubre toda la tarjeta para abrir los detalles.
                Los botones de editar/eliminar quedan por encima (z-index) */
@@ -640,8 +657,18 @@
 
         <main class="container">
             <div class="summary">
-                <h2>Todos los pokemones</h2>
-                <span class="count" id="contador"><strong>{{ pokemon | length }}</strong> pokemones</span>
+                <h2 id="titulo-lista">Todos los pokemones</h2>
+                <div class="summary-actions">
+                    <span class="count" id="contador"><strong>{{ pokemon | length }}</strong> pokemones</span>
+                    <button type="button" class="btn btn-ghost btn-sm" id="ordenar" hidden>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h13M3 12h9M3 18h5M17 8V20M14 17l3 3 3-3"/></svg>
+                        Por número
+                    </button>
+                    <button type="button" class="btn btn-ghost btn-sm" id="aleatorio">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>
+                        Aleatorio
+                    </button>
+                </div>
             </div>
 
             <section class="grid" id="grid">
@@ -969,6 +996,54 @@
                 } else {
                     toast(await mensajeDeError(respuesta, "Error al intentar eliminar"), "error");
                 }
+            });
+        </script>
+
+        <!-- Para ordenar los pokemones al azar o por número -->
+        <script>
+            const grid = document.getElementById("grid");
+            const botonAleatorio = document.getElementById("aleatorio");
+            const botonOrdenar = document.getElementById("ordenar");
+
+            // Coloca las tarjetas en el orden dado. Mover un nodo que ya existe lo cambia
+            // de lugar (no lo duplica), así se conservan sus eventos y si está oculto por la búsqueda
+            function reordenar(cards) {
+                const fragmento = document.createDocumentFragment();   // Un solo cambio en la página en vez de 1000
+                cards.forEach(card => fragmento.appendChild(card));
+                grid.appendChild(fragmento);
+
+                // Reinicia la animación de aparición
+                grid.classList.remove("barajando");
+                void grid.offsetWidth;
+                grid.classList.add("barajando");
+
+                // Sube hasta la cuadrícula para ver el nuevo orden desde el inicio
+                if (window.scrollY > grid.offsetTop) {
+                    window.scrollTo({ top: 0, behavior: "smooth" });
+                }
+            }
+
+            botonAleatorio.addEventListener("click", function () {
+                const cards = [...grid.querySelectorAll(".card")];
+
+                // Algoritmo de Fisher-Yates: cada orden posible tiene la misma probabilidad
+                for (let i = cards.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [cards[i], cards[j]] = [cards[j], cards[i]];
+                }
+
+                reordenar(cards);
+                document.getElementById("titulo-lista").textContent = "Orden aleatorio";
+                botonOrdenar.hidden = false;
+            });
+
+            botonOrdenar.addEventListener("click", function () {
+                const cards = [...grid.querySelectorAll(".card")];
+                cards.sort((a, b) => Number(a.dataset.id) - Number(b.dataset.id));
+
+                reordenar(cards);
+                document.getElementById("titulo-lista").textContent = "Todos los pokemones";
+                botonOrdenar.hidden = true;
             });
         </script>
 
