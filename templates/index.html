@@ -7,6 +7,20 @@
         <title>Pokedex</title>
         <style>
             /* ===== Paleta y variables ===== */
+            /* @property registra los colores como tipo <color>; así el navegador
+               puede animar el cambio de paleta en lugar de saltar de golpe */
+            @property --bg { syntax: "<color>"; inherits: true; initial-value: #0c0809; }
+            @property --surface { syntax: "<color>"; inherits: true; initial-value: #161012; }
+            @property --surface-2 { syntax: "<color>"; inherits: true; initial-value: #1f1517; }
+            @property --border { syntax: "<color>"; inherits: true; initial-value: #33201f; }
+            @property --border-strong { syntax: "<color>"; inherits: true; initial-value: #4a2a2c; }
+            @property --text { syntax: "<color>"; inherits: true; initial-value: #f4ecec; }
+            @property --muted { syntax: "<color>"; inherits: true; initial-value: #a8969a; }
+            @property --accent { syntax: "<color>"; inherits: true; initial-value: #e23b3f; }
+            @property --accent-hover { syntax: "<color>"; inherits: true; initial-value: #f5524f; }
+            @property --accent-dark { syntax: "<color>"; inherits: true; initial-value: #8f1d22; }
+            @property --on-accent { syntax: "<color>"; inherits: true; initial-value: #ffffff; }
+
             :root {
                 --bg: #0c0809;
                 --surface: #161012;
@@ -18,11 +32,20 @@
                 --accent: #e23b3f;
                 --accent-hover: #f5524f;
                 --accent-dark: #8f1d22;
-                --accent-soft: rgba(226, 59, 63, 0.14);
+                --on-accent: #ffffff;   /* Color del texto sobre botones de acento */
+                --accent-soft: color-mix(in srgb, var(--accent) 14%, transparent);
                 --success: #3fb67f;
                 --radius: 14px;
                 --shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
                 --font: system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, sans-serif;
+
+                /* Transición suave cuando cambia la paleta del pokemón */
+                --theme-speed: 0.45s;
+                transition:
+                    --bg var(--theme-speed), --surface var(--theme-speed), --surface-2 var(--theme-speed),
+                    --border var(--theme-speed), --border-strong var(--theme-speed), --text var(--theme-speed),
+                    --muted var(--theme-speed), --accent var(--theme-speed), --accent-hover var(--theme-speed),
+                    --accent-dark var(--theme-speed), --on-accent var(--theme-speed);
             }
 
             *, *::before, *::after { box-sizing: border-box; }
@@ -33,7 +56,7 @@
                 font-family: var(--font);
                 color: var(--text);
                 background:
-                    radial-gradient(1200px 500px at 50% -200px, rgba(226, 59, 63, 0.18), transparent 70%),
+                    radial-gradient(1200px 500px at 50% -200px, color-mix(in srgb, var(--accent) 18%, transparent), transparent 70%),
                     var(--bg);
                 -webkit-font-smoothing: antialiased;
             }
@@ -55,7 +78,7 @@
                 position: sticky;
                 top: 0;
                 z-index: 10;
-                background: rgba(12, 8, 9, 0.82);
+                background: color-mix(in srgb, var(--bg) 82%, transparent);
                 backdrop-filter: blur(12px);
                 -webkit-backdrop-filter: blur(12px);
                 border-bottom: 1px solid var(--border);
@@ -135,7 +158,7 @@
                 transition: border-color 0.15s, box-shadow 0.15s;
             }
 
-            .input::placeholder { color: #776a6c; }
+            .input::placeholder { color: color-mix(in srgb, var(--muted) 70%, var(--bg)); }
 
             .input:focus {
                 outline: none;
@@ -162,7 +185,7 @@
             .btn:disabled { opacity: 0.6; cursor: wait; }
             .btn svg { width: 18px; height: 18px; }
 
-            .btn-primary { background: var(--accent); color: #fff; }
+            .btn-primary { background: var(--accent); color: var(--on-accent); }
             .btn-primary:hover { background: var(--accent-hover); }
 
             .btn-ghost {
@@ -228,7 +251,7 @@
                 aspect-ratio: 1;
                 display: grid;
                 place-items: center;
-                background: radial-gradient(circle at 50% 60%, rgba(226, 59, 63, 0.16), transparent 65%);
+                background: radial-gradient(circle at 50% 60%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 65%);
             }
 
             .card-media img {
@@ -297,7 +320,7 @@
                 height: 34px;
                 border-radius: 9px;
                 border: 1px solid var(--border-strong);
-                background: rgba(12, 8, 9, 0.85);
+                background: color-mix(in srgb, var(--bg) 85%, transparent);
                 cursor: pointer;
                 transition: background 0.15s, border-color 0.15s;
             }
@@ -364,7 +387,7 @@
                 height: 140px;
                 border: 1px dashed var(--border-strong);
                 border-radius: 10px;
-                background: radial-gradient(circle, rgba(226, 59, 63, 0.12), transparent 70%);
+                background: radial-gradient(circle, color-mix(in srgb, var(--accent) 12%, transparent), transparent 70%);
                 color: var(--muted);
                 font-size: 0.85rem;
             }
@@ -585,6 +608,202 @@
             // Si una imagen no carga, se marca su contenedor para mostrar "Sin imagen"
             document.querySelectorAll(".card-media img").forEach(function (img) {
                 img.addEventListener("error", () => img.parentElement.classList.add("broken"));
+            });
+        </script>
+
+        <!-- Para cambiar la paleta de la página según el pokemón bajo el mouse -->
+        <script>
+            const VARIABLES_TEMA = ["--bg", "--surface", "--surface-2", "--border", "--border-strong",
+                                    "--text", "--muted", "--accent", "--accent-hover", "--accent-dark", "--on-accent"];
+            const cacheColores = new Map();   // url de la imagen -> color dominante (para no recalcular)
+            let urlActual = null;             // Imagen del pokemón bajo el mouse ahora mismo
+            let timerReset = null;
+
+            // Convierte RGB (0-255) a HSL (h: 0-360, s y l: 0-1)
+            function rgbAHsl(r, g, b) {
+                r /= 255; g /= 255; b /= 255;
+                const max = Math.max(r, g, b), min = Math.min(r, g, b);
+                const l = (max + min) / 2;
+                if (max === min) return [0, 0, l];
+                const d = max - min;
+                const s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+                let h;
+                if (max === r) h = (g - b) / d + (g < b ? 6 : 0);
+                else if (max === g) h = (b - r) / d + 2;
+                else h = (r - g) / d + 4;
+                return [h * 60, s, l];
+            }
+
+            // Convierte HSL a RGB (0-1), se usa para calcular el contraste del texto
+            function hslARgb(h, s, l) {
+                const f = n => {
+                    const k = (n + h / 30) % 12;
+                    return l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1));
+                };
+                return [f(0), f(8), f(4)];
+            }
+
+            // Busca el color dominante del sprite agrupando los píxeles por tono (hue)
+            function analizarPixeles(data) {
+                const GRUPOS = 24;   // Grupos de 15° de tono
+                const peso = new Array(GRUPOS).fill(0);
+                const pixeles = [];
+                let opacos = 0, grisL = 0;
+
+                for (let i = 0; i < data.length; i += 4) {
+                    if (data[i + 3] < 200) continue;   // Ignora el fondo transparente
+                    const r = data[i], g = data[i + 1], b = data[i + 2];
+                    const [h, s, l] = rgbAHsl(r, g, b);
+                    const croma = (Math.max(r, g, b) - Math.min(r, g, b)) / 255;   // Qué tan intenso es el color
+                    opacos++;
+                    grisL += l;
+
+                    // Se ignoran contornos casi negros y colores casi grises
+                    if (l < 0.12 || croma < 0.15) continue;
+
+                    // Los tonos medios pesan más que los muy claros o muy oscuros: así en
+                    // Snorlax gana el azul del cuerpo y no el crema de la barriga
+                    const w = croma * (1 - Math.abs(2 * l - 1));
+                    const grupo = Math.floor(h / 15) % GRUPOS;
+                    peso[grupo] += w;
+                    pixeles.push([h, s, l, grupo, w]);
+                }
+
+                if (opacos === 0) return null;
+
+                // Si casi no hay color (pokemones grises como Geodude), se usa un tema neutro
+                if (pixeles.length < opacos * 0.08) return { h: 0, s: 0, l: grisL / opacos };
+
+                // Se elige el grupo con más peso, sumando también la mitad de sus vecinos
+                let mejor = 0, mejorPeso = -1;
+                for (let g = 0; g < GRUPOS; g++) {
+                    const total = peso[g] + 0.5 * (peso[(g + 1) % GRUPOS] + peso[(g + GRUPOS - 1) % GRUPOS]);
+                    if (total > mejorPeso) { mejorPeso = total; mejor = g; }
+                }
+
+                // Promedio ponderado del grupo ganador y sus vecinos. El tono es un ángulo,
+                // así que se promedia con seno y coseno (para que 350° y 10° den 0° y no 180°)
+                const vecinos = [mejor, (mejor + 1) % GRUPOS, (mejor + GRUPOS - 1) % GRUPOS];
+                let x = 0, y = 0, sumaS = 0, sumaL = 0, sumaW = 0;
+                for (const [h, s, l, g, w] of pixeles) {
+                    if (!vecinos.includes(g)) continue;
+                    const rad = h * Math.PI / 180;
+                    x += Math.cos(rad) * w;
+                    y += Math.sin(rad) * w;
+                    sumaS += s * w;
+                    sumaL += l * w;
+                    sumaW += w;
+                }
+                const h = (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
+                return { h, s: sumaS / sumaW, l: sumaL / sumaW };
+            }
+
+            // Descarga el sprite en un canvas invisible para poder leer sus píxeles
+            function colorDominante(url) {
+                if (cacheColores.has(url)) return Promise.resolve(cacheColores.get(url));
+
+                return new Promise(function (resolve) {
+                    const img = new Image();
+                    // Sin esto el navegador bloquea la lectura de píxeles de otro dominio (CORS)
+                    img.crossOrigin = "anonymous";
+                    img.onload = function () {
+                        let color = null;
+                        try {
+                            const canvas = document.createElement("canvas");
+                            canvas.width = Math.min(img.naturalWidth, 128);
+                            canvas.height = Math.min(img.naturalHeight, 128);
+                            const ctx = canvas.getContext("2d", { willReadFrequently: true });
+                            ctx.imageSmoothingEnabled = false;   // Conserva los colores reales del pixel art
+                            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                            color = analizarPixeles(ctx.getImageData(0, 0, canvas.width, canvas.height).data);
+                        } catch (e) {
+                            // El servidor de la imagen no permite leerla (sin CORS): se deja la paleta actual
+                        }
+                        cacheColores.set(url, color);
+                        resolve(color);
+                    };
+                    img.onerror = function () {
+                        cacheColores.set(url, null);
+                        resolve(null);
+                    };
+                    img.src = url;
+                });
+            }
+
+            const limitar = (v, min, max) => Math.min(max, Math.max(min, v));
+
+            // A partir de un solo color genera toda la paleta (fondos oscuros + acento)
+            function aplicarTema({ h, s, l }) {
+                const tinte = Math.min(s, 0.9) * 100;   // Cuánto color llevan los fondos
+                const acentoS = s < 0.25 ? s * 100 : limitar(s * 100 + 10, 45, 90);
+                const acentoL = limitar(l * 100, 48, 64);
+                const hsl = (sat, lum) => `hsl(${h.toFixed(1)} ${sat.toFixed(1)}% ${lum.toFixed(1)}%)`;
+
+                // Si el acento es claro (ej. amarillo de Pikachu) el texto del botón va oscuro
+                const [r, g, b] = hslARgb(h, acentoS / 100, acentoL / 100);
+                const luminancia = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+
+                const tema = {
+                    "--bg":            hsl(tinte * 0.50, 6),
+                    "--surface":       hsl(tinte * 0.40, 9),
+                    "--surface-2":     hsl(tinte * 0.40, 12),
+                    "--border":        hsl(tinte * 0.40, 18),
+                    "--border-strong": hsl(tinte * 0.40, 26),
+                    "--text":          hsl(tinte * 0.30, 95),
+                    "--muted":         hsl(tinte * 0.20, 65),
+                    "--accent":        hsl(acentoS, acentoL),
+                    "--accent-hover":  hsl(acentoS, acentoL + 8),
+                    "--accent-dark":   hsl(acentoS, 30),
+                    "--on-accent":     luminancia > 0.5 ? hsl(tinte * 0.5, 6) : "#ffffff"
+                };
+
+                for (const [variable, valor] of Object.entries(tema)) {
+                    document.documentElement.style.setProperty(variable, valor);
+                }
+            }
+
+            // Quitar las variables en línea devuelve la paleta roja original del CSS
+            function quitarTema() {
+                urlActual = null;
+                VARIABLES_TEMA.forEach(v => document.documentElement.style.removeProperty(v));
+            }
+
+            async function temaDeCard(card) {
+                clearTimeout(timerReset);
+                const img = card.querySelector(".card-media img");
+                if (!img || img.src === urlActual) return;
+
+                urlActual = img.src;
+                const color = await colorDominante(urlActual);
+
+                // Si mientras se analizaba la imagen el mouse ya pasó a otro pokemón, se descarta
+                if (color && img.src === urlActual) aplicarTema(color);
+            }
+
+            const gridTema = document.getElementById("grid");
+
+            // Delegación de eventos: un solo listener en la cuadrícula para las 1000 tarjetas
+            gridTema.addEventListener("mouseover", function (event) {
+                const card = event.target.closest(".card");
+                if (card) temaDeCard(card);
+            });
+
+            // También funciona al navegar con teclado (Tab)
+            gridTema.addEventListener("focusin", function (event) {
+                const card = event.target.closest(".card");
+                if (card) temaDeCard(card);
+            });
+
+            // Al salir de la cuadrícula se vuelve a la paleta original. La pequeña espera
+            // evita parpadeos al cruzar el espacio entre dos tarjetas
+            function programarReset() {
+                clearTimeout(timerReset);
+                timerReset = setTimeout(quitarTema, 150);
+            }
+
+            gridTema.addEventListener("mouseleave", programarReset);
+            gridTema.addEventListener("focusout", function (event) {
+                if (!gridTema.contains(event.relatedTarget)) programarReset();
             });
         </script>
 
