@@ -1,209 +1,768 @@
 <!DOCTYPE html>
 <html lang="es">
     <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="color-scheme" content="dark">
         <title>Pokedex</title>
         <style>
+            /* ===== Paleta y variables ===== */
+            :root {
+                --bg: #0c0809;
+                --surface: #161012;
+                --surface-2: #1f1517;
+                --border: #33201f;
+                --border-strong: #4a2a2c;
+                --text: #f4ecec;
+                --muted: #a8969a;
+                --accent: #e23b3f;
+                --accent-hover: #f5524f;
+                --accent-dark: #8f1d22;
+                --accent-soft: rgba(226, 59, 63, 0.14);
+                --success: #3fb67f;
+                --radius: 14px;
+                --shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+                --font: system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, sans-serif;
+            }
+
+            *, *::before, *::after { box-sizing: border-box; }
+
             body {
-                background: black;
-                color: white;
+                margin: 0;
+                min-height: 100vh;
+                font-family: var(--font);
+                color: var(--text);
+                background:
+                    radial-gradient(1200px 500px at 50% -200px, rgba(226, 59, 63, 0.18), transparent 70%),
+                    var(--bg);
+                -webkit-font-smoothing: antialiased;
+            }
+
+            button, input { font: inherit; color: inherit; }
+
+            :focus-visible {
+                outline: 2px solid var(--accent);
+                outline-offset: 2px;
+            }
+
+            .container {
+                width: min(1200px, 100% - 2rem);
+                margin-inline: auto;
+            }
+
+            /* ===== Encabezado ===== */
+            .header {
+                position: sticky;
+                top: 0;
+                z-index: 10;
+                background: rgba(12, 8, 9, 0.82);
+                backdrop-filter: blur(12px);
+                -webkit-backdrop-filter: blur(12px);
+                border-bottom: 1px solid var(--border);
+            }
+
+            .header-inner {
+                display: flex;
+                align-items: center;
+                gap: 1rem;
+                padding-block: 0.9rem;
+            }
+
+            .brand {
+                display: flex;
+                align-items: center;
+                gap: 0.65rem;
+                margin-right: auto;
+            }
+
+            .brand h1 {
+                margin: 0;
+                font-size: 1.3rem;
+                font-weight: 700;
+                letter-spacing: 0.02em;
+            }
+
+            .brand h1 span { color: var(--accent); }
+
+            /* Logo: una pokébola hecha solo con CSS */
+            .logo {
+                width: 30px;
+                height: 30px;
+                flex-shrink: 0;
+                border-radius: 50%;
+                border: 2px solid var(--text);
+                background: linear-gradient(var(--accent) 0 46%, var(--text) 46% 54%, var(--surface) 54%);
+                position: relative;
+            }
+
+            .logo::after {
+                content: "";
+                position: absolute;
+                inset: 50% auto auto 50%;
+                width: 9px;
+                height: 9px;
+                transform: translate(-50%, -50%);
+                border-radius: 50%;
+                background: var(--surface);
+                border: 2px solid var(--text);
+            }
+
+            .search {
+                position: relative;
+                flex: 0 1 340px;
+            }
+
+            .search svg {
+                position: absolute;
+                left: 0.8rem;
+                top: 50%;
+                transform: translateY(-50%);
+                width: 18px;
+                height: 18px;
+                color: var(--muted);
+                pointer-events: none;
+            }
+
+            .search input { padding-left: 2.4rem; }
+
+            /* ===== Controles ===== */
+            .input {
+                width: 100%;
+                padding: 0.65rem 0.9rem;
+                background: var(--surface);
+                border: 1px solid var(--border-strong);
+                border-radius: 10px;
+                transition: border-color 0.15s, box-shadow 0.15s;
+            }
+
+            .input::placeholder { color: #776a6c; }
+
+            .input:focus {
+                outline: none;
+                border-color: var(--accent);
+                box-shadow: 0 0 0 3px var(--accent-soft);
+            }
+
+            .btn {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                gap: 0.45rem;
+                padding: 0.65rem 1.1rem;
+                border: 1px solid transparent;
+                border-radius: 10px;
+                font-weight: 600;
+                font-size: 0.95rem;
+                cursor: pointer;
+                white-space: nowrap;
+                transition: background 0.15s, border-color 0.15s, transform 0.1s;
+            }
+
+            .btn:active { transform: translateY(1px); }
+            .btn:disabled { opacity: 0.6; cursor: wait; }
+            .btn svg { width: 18px; height: 18px; }
+
+            .btn-primary { background: var(--accent); color: #fff; }
+            .btn-primary:hover { background: var(--accent-hover); }
+
+            .btn-ghost {
+                background: transparent;
+                border-color: var(--border-strong);
+            }
+            .btn-ghost:hover { background: var(--surface-2); }
+
+            .btn-danger { background: var(--accent-dark); color: #fff; }
+            .btn-danger:hover { background: var(--accent); }
+
+            /* ===== Barra de resumen ===== */
+            .summary {
+                display: flex;
+                justify-content: space-between;
+                align-items: baseline;
+                gap: 1rem;
+                padding-block: 1.6rem 1rem;
+            }
+
+            .summary h2 {
+                margin: 0;
+                font-size: 1.05rem;
+                font-weight: 600;
+            }
+
+            .count { color: var(--muted); font-size: 0.9rem; }
+            .count strong { color: var(--text); }
+
+            /* ===== Cuadrícula de tarjetas ===== */
+            .grid {
+                display: grid;
+                grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+                gap: 1rem;
+                padding-bottom: 3rem;
+            }
+
+            .card {
+                position: relative;
+                display: flex;
+                flex-direction: column;
+                background: linear-gradient(180deg, var(--surface-2), var(--surface));
+                border: 1px solid var(--border);
+                border-radius: var(--radius);
+                overflow: hidden;
+                transition: transform 0.18s, border-color 0.18s, box-shadow 0.18s, opacity 0.25s;
+            }
+
+            .card[hidden] { display: none; }   /* Necesario porque display:flex anula el atributo hidden */
+
+            .card:hover {
+                transform: translateY(-3px);
+                border-color: var(--accent-dark);
+                box-shadow: var(--shadow);
+            }
+
+            .card.removing {
+                opacity: 0;
+                transform: scale(0.95);
+            }
+
+            .card-media {
+                aspect-ratio: 1;
+                display: grid;
+                place-items: center;
+                background: radial-gradient(circle at 50% 60%, rgba(226, 59, 63, 0.16), transparent 65%);
+            }
+
+            .card-media img {
+                width: 78%;
+                height: 78%;
+                object-fit: contain;
+                image-rendering: pixelated;   /* Los sprites se ven nítidos al ampliarlos */
+                transition: transform 0.25s;
+            }
+
+            .card:hover .card-media img { transform: scale(1.06); }
+
+            /* Si la imagen no carga se muestra un aviso en su lugar */
+            .card-media.broken img { display: none; }
+            .card-media.broken::after {
+                content: "Sin imagen";
+                color: var(--muted);
+                font-size: 0.85rem;
+            }
+
+            .card-body {
+                padding: 0.4rem 1rem 1rem;
+                border-top: 1px solid var(--border);
+            }
+
+            .card-number {
+                font-size: 0.8rem;
+                font-weight: 600;
+                color: var(--accent);
+                font-variant-numeric: tabular-nums;
+                letter-spacing: 0.04em;
+            }
+
+            .card-name {
+                margin: 0.15rem 0 0;
+                font-size: 1.05rem;
+                font-weight: 600;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+            }
+
+            /* Botones de editar / eliminar en la esquina */
+            .card-actions {
+                position: absolute;
+                top: 0.5rem;
+                right: 0.5rem;
+                display: flex;
+                gap: 0.35rem;
+                opacity: 0;
+                transition: opacity 0.15s;
+            }
+
+            .card:hover .card-actions,
+            .card:focus-within .card-actions { opacity: 1; }
+
+            /* En pantallas táctiles no hay hover: los botones siempre se ven */
+            @media (hover: none) {
+                .card-actions { opacity: 1; }
+            }
+
+            .icon-btn {
+                display: grid;
+                place-items: center;
+                width: 34px;
+                height: 34px;
+                border-radius: 9px;
+                border: 1px solid var(--border-strong);
+                background: rgba(12, 8, 9, 0.85);
+                cursor: pointer;
+                transition: background 0.15s, border-color 0.15s;
+            }
+
+            .icon-btn svg { width: 16px; height: 16px; }
+            .icon-btn:hover { background: var(--surface-2); border-color: var(--muted); }
+            .icon-btn.danger:hover { background: var(--accent-dark); border-color: var(--accent); }
+
+            /* ===== Estado vacío ===== */
+            .empty {
                 text-align: center;
+                padding: 4rem 1rem;
+                color: var(--muted);
             }
 
-            .poke {
-                background: black;
-                border-radius: 12px;
-                border: 2px solid red;
-                margin: 100px;
-                padding: 50px;  
+            .empty strong {
+                display: block;
+                color: var(--text);
+                font-size: 1.1rem;
+                margin-bottom: 0.3rem;
             }
 
-            img {
-                width: 200px;
-                height: 200px;
+            /* ===== Ventanas modales (<dialog>) ===== */
+            dialog {
+                width: min(460px, 100% - 2rem);
+                padding: 0;
+                color: var(--text);
+                background: var(--surface);
+                border: 1px solid var(--border-strong);
+                border-radius: var(--radius);
+                box-shadow: var(--shadow);
             }
 
+            dialog::backdrop {
+                background: rgba(0, 0, 0, 0.65);
+                backdrop-filter: blur(3px);
+            }
+
+            .modal-header {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                padding: 1.1rem 1.3rem;
+                border-bottom: 1px solid var(--border);
+            }
+
+            .modal-header h2 { margin: 0; font-size: 1.1rem; }
+
+            .modal-body {
+                display: grid;
+                gap: 1rem;
+                padding: 1.3rem;
+            }
+
+            .modal-body p { margin: 0; color: var(--muted); line-height: 1.5; }
+            .modal-body p strong { color: var(--text); }
+
+            .field { display: grid; gap: 0.4rem; }
+            .field label { font-size: 0.85rem; font-weight: 600; color: var(--muted); }
+
+            .preview {
+                display: grid;
+                place-items: center;
+                height: 140px;
+                border: 1px dashed var(--border-strong);
+                border-radius: 10px;
+                background: radial-gradient(circle, rgba(226, 59, 63, 0.12), transparent 70%);
+                color: var(--muted);
+                font-size: 0.85rem;
+            }
+
+            .preview img {
+                max-width: 120px;
+                max-height: 120px;
+                image-rendering: pixelated;
+            }
+
+            .modal-footer {
+                display: flex;
+                justify-content: flex-end;
+                gap: 0.6rem;
+                padding: 1rem 1.3rem;
+                border-top: 1px solid var(--border);
+                background: var(--surface-2);
+            }
+
+            /* ===== Notificaciones (toasts) ===== */
+            .toasts {
+                position: fixed;
+                bottom: 1.2rem;
+                right: 1.2rem;
+                z-index: 100;
+                display: grid;
+                gap: 0.5rem;
+            }
+
+            .toast {
+                min-width: 240px;
+                max-width: 360px;
+                padding: 0.8rem 1rem;
+                border-radius: 10px;
+                background: var(--surface-2);
+                border: 1px solid var(--border-strong);
+                border-left: 4px solid var(--success);
+                box-shadow: var(--shadow);
+                animation: toast-in 0.25s ease-out;
+            }
+
+            .toast.error { border-left-color: var(--accent); }
+
+            @keyframes toast-in {
+                from { opacity: 0; transform: translateY(10px); }
+            }
+
+            /* ===== Responsivo ===== */
+            @media (max-width: 640px) {
+                .header-inner { flex-wrap: wrap; }
+                .search { order: 3; flex-basis: 100%; }
+                .btn-label { display: none; }   /* En móvil el botón queda solo con el ícono */
+                .add-btn { padding: 0.65rem; }
+                .grid {
+                    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+                    gap: 0.7rem;
+                }
+                .card-body { padding: 0.35rem 0.75rem 0.8rem; }
+                .card-name { font-size: 0.95rem; }
+                .toasts { left: 1rem; right: 1rem; }
+                .toast { max-width: none; }
+            }
+
+            @media (prefers-reduced-motion: reduce) {
+                *, *::before, *::after { transition: none !important; animation: none !important; }
+            }
         </style>
     </head>
     <body>
-        <h1>Bienvenidos a mi pokedex</h1> <br>
-        <h2>Buscar pokemón</h2>
-            <input type="text" id="busqueda" placeholder="Algún pokemonsillo">
+        <!-- Encabezado fijo con logo, buscador y botón para agregar -->
+        <header class="header">
+            <div class="container header-inner">
+                <div class="brand">
+                    <div class="logo" aria-hidden="true"></div>
+                    <h1>Poke<span>dex</span></h1>
+                </div>
 
-        <h2>Agregar pokemón</h2>
-            <form id="form-agregar">
-                <input type="text" id="agregar-nombre" placeholder="Nombre del Pokemón" required>
-                <input type="url" id="agregar-imagen" placeholder="URL de la imágen" required>
-                <button type="submit">Agregar pokemón</button>
+                <div class="search">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                        <circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>
+                    </svg>
+                    <input type="search" id="busqueda" class="input" placeholder="Buscar por nombre o número" aria-label="Buscar pokemón" autocomplete="off">
+                </div>
+
+                <button type="button" class="btn btn-primary add-btn" id="abrir-agregar" aria-label="Agregar pokemón">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                    <span class="btn-label">Agregar</span>
+                </button>
+            </div>
+        </header>
+
+        <main class="container">
+            <div class="summary">
+                <h2>Todos los pokemones</h2>
+                <span class="count" id="contador"><strong>{{ pokemon | length }}</strong> pokemones</span>
+            </div>
+
+            <section class="grid" id="grid">
+                {% for p in pokemon %}
+                <article class="card" data-pokemonsin="{{ p.name }}" data-id="{{ p.id }}">
+                    <div class="card-media">
+                        <!-- loading="lazy": solo descarga las imágenes que están cerca de la pantalla -->
+                        <img src="{{ p.image }}" alt="{{ p.name }}" loading="lazy" decoding="async">
+                    </div>
+                    <div class="card-body">
+                        <span class="card-number">#{{ '%03d' % p.id }}</span>
+                        <h3 class="card-name" title="{{ p.name | capitalize }}">{{ p.name | capitalize }}</h3>
+                    </div>
+                    <div class="card-actions">
+                        <button type="button" class="icon-btn editar" data-id="{{ p.id }}" data-nombre="{{ p.name }}" data-imagen="{{ p.image }}" aria-label="Editar {{ p.name }}" title="Editar">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                        </button>
+                        <button type="button" class="icon-btn danger eliminar" data-id="{{ p.id }}" data-nombre="{{ p.name }}" aria-label="Eliminar {{ p.name }}" title="Eliminar">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>
+                        </button>
+                    </div>
+                </article>
+                {% endfor %}
+            </section>
+
+            <div class="empty" id="sin-resultados" {% if pokemon %}hidden{% endif %}>
+                <strong>No se encontraron pokemones</strong>
+                <span id="sin-resultados-texto">{% if not pokemon %}La pokedex está vacía. Agrega el primero.{% else %}Prueba con otro nombre o número.{% endif %}</span>
+            </div>
+        </main>
+
+        <!-- Modal para agregar y editar (es el mismo formulario) -->
+        <dialog id="modal-pokemon" aria-labelledby="modal-titulo">
+            <form id="form-pokemon">
+                <div class="modal-header">
+                    <h2 id="modal-titulo">Agregar pokemón</h2>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" id="pokemon-id">
+
+                    <div class="preview" id="preview">Vista previa</div>
+
+                    <div class="field">
+                        <label for="pokemon-nombre">Nombre</label>
+                        <input type="text" id="pokemon-nombre" class="input" placeholder="Ej. pikachu" maxlength="50" required>
+                    </div>
+                    <div class="field">
+                        <label for="pokemon-imagen">URL de la imagen</label>
+                        <input type="url" id="pokemon-imagen" class="input" placeholder="https://..." required>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-ghost" data-cerrar>Cancelar</button>
+                    <button type="submit" class="btn btn-primary" id="guardar">Agregar</button>
+                </div>
             </form>
+        </dialog>
 
-        <h2 id="titulo-editar" hidden>Editar Pokemón</h2>
-            <form id="form-editar" hidden>
-                <input type="hidden" id="editar-id">
-                <input type="text" id="editar-nombre" placeholder="Nombre del Pokemón" required>
-                <input type="url" id="editar-imagen" placeholder="URL de la imágen" required>
+        <!-- Modal para confirmar la eliminación -->
+        <dialog id="modal-eliminar" aria-labelledby="eliminar-titulo">
+            <div class="modal-header">
+                <h2 id="eliminar-titulo">Eliminar pokemón</h2>
+            </div>
+            <div class="modal-body">
+                <p>¿Seguro que quieres eliminar a <strong id="eliminar-nombre"></strong>? Esta acción no se puede deshacer.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-ghost" data-cerrar>Cancelar</button>
+                <button type="button" class="btn btn-danger" id="confirmar-eliminar">Eliminar</button>
+            </div>
+        </dialog>
 
-                <button type="submit">Guardar cambios</button>
-                <button type="button" id="cancelar-edicion">Cancelar</button>
-            </form>
-
-        {% for p in pokemon %}
-        <div class="poke" data-pokemonsin="{{ p.name }}">
-            <img src="{{ p.image }}" alt="{{ p.name }}">
-            <h3>No. {{ p.id }} - {{ p.name | capitalize}}</h3>
-
-            <button type="button" class="editar" data-id="{{ p.id }}" data-nombre="{{ p.name }}" data-imagen="{{ p.image }}">Editar</button>
-            <button type="button" class="eliminar" data-id="{{ p.id }}" data-nombre="{{ p.name }}">Eliminar</button>
-        </div>
-        {% endfor %}
+        <!-- Contenedor de notificaciones -->
+        <div class="toasts" id="toasts" aria-live="polite"></div>
 
         <!-- Zona de scripts -->
+        <!-- Utilidades compartidas -->
+        <script>
+            // Muestra una notificación temporal en la esquina
+            function toast(mensaje, tipo = "ok") {
+                const el = document.createElement("div");
+                el.className = "toast" + (tipo === "error" ? " error" : "");
+                el.textContent = mensaje;   // textContent evita inyectar HTML
+                document.getElementById("toasts").appendChild(el);
+                setTimeout(() => el.remove(), 3500);
+            }
+
+            // Como la página se recarga tras agregar/editar, el mensaje se guarda
+            // en sessionStorage y se muestra al volver a cargar
+            function toastTrasRecargar(mensaje) {
+                sessionStorage.setItem("toast", mensaje);
+                location.reload();
+            }
+
+            const pendiente = sessionStorage.getItem("toast");
+            if (pendiente) {
+                sessionStorage.removeItem("toast");
+                toast(pendiente);
+            }
+
+            // Convierte la respuesta de error del backend en un mensaje legible
+            async function mensajeDeError(respuesta, porDefecto) {
+                if (respuesta.status === 422) return "Revisa los datos: el nombre no puede estar vacío y la imagen debe ser una URL válida";
+                try {
+                    const data = await respuesta.json();
+                    if (typeof data.detail === "string") return data.detail;
+                } catch (e) { /* la respuesta no era JSON */ }
+                return porDefecto;
+            }
+
+            // Todos los botones con data-cerrar cierran su modal
+            document.querySelectorAll("[data-cerrar]").forEach(function (boton) {
+                boton.addEventListener("click", () => boton.closest("dialog").close());
+            });
+
+            // Clic fuera del contenido del modal (en el fondo oscuro) también lo cierra
+            document.querySelectorAll("dialog").forEach(function (dialog) {
+                dialog.addEventListener("click", function (event) {
+                    if (event.target === dialog) dialog.close();
+                });
+            });
+
+            // Si una imagen no carga, se marca su contenedor para mostrar "Sin imagen"
+            document.querySelectorAll(".card-media img").forEach(function (img) {
+                img.addEventListener("error", () => img.parentElement.classList.add("broken"));
+            });
+        </script>
+
         <!-- Para buscar in place (sin enter) -->
         <script>
-            // Obtengo el texto que hay en la barra de busqueda
             const search = document.getElementById("busqueda");
-            // Obtengo todos los pokemones en .poke
-            const pokes = document.querySelectorAll(".poke");
+            const contador = document.getElementById("contador");
+            const sinResultados = document.getElementById("sin-resultados");
 
-            // De search creo un evento de escucha para el input
+            // Actualiza el contador y el mensaje de "sin resultados"
+            function actualizarContador() {
+                const cards = document.querySelectorAll(".card");
+                const visibles = [...cards].filter(c => !c.hidden).length;
+                const texto = search.value.trim();
+
+                contador.innerHTML = texto
+                    ? `<strong>${visibles}</strong> de ${cards.length} pokemones`
+                    : `<strong>${cards.length}</strong> pokemones`;
+
+                sinResultados.hidden = visibles > 0;
+                document.getElementById("sin-resultados-texto").textContent = cards.length === 0
+                    ? "La pokedex está vacía. Agrega el primero."
+                    : "Prueba con otro nombre o número.";
+            }
+
             search.addEventListener("input", function () {
-                // El texto en input se toma y se convierte todo a minusculas
-                const text = search.value.toLowerCase();
-               
-                // Por cada pokemon encontrado en .poke
-                pokes.forEach(function (poke) {
-                    // Tomo su nombre de data-pokemonsin
-                    const name = poke.dataset.pokemonsin.toLowerCase();
-                    console.log("Nombre:", name);
-                    console.log("Busqueda:", text);
+                // Se quitan espacios, "#" y ceros iniciales para que "#025" o "25" encuentren a pikachu
+                const text = search.value.trim().toLowerCase();
+                const numero = text.replace(/^#/, "").replace(/^0+(?=\d)/, "");
 
-                    // Cada tarjeta tiene un nombre de pokemon, esta condicional
-                    // muestra las que contengan en el nombre el texto del input
-                    // true/false ? <muestra esto si es true> : <esto si es false>
-                    poke.style.display = name.includes(text) ? "" : "none";
+                document.querySelectorAll(".card").forEach(function (card) {
+                    const name = card.dataset.pokemonsin.toLowerCase();
+                    const coincide = name.includes(text) || (/^\d+$/.test(numero) && card.dataset.id.startsWith(numero));
+                    card.hidden = !coincide;
                 });
+
+                actualizarContador();
             });
         </script>
 
-        <!-- Para agregar un nuevo pokemon -->
+        <!-- Para agregar y editar un pokemón (comparten el mismo modal) -->
         <script>
-            // Obtiene el formulario por id
-            const formAgregar = document.getElementById("form-agregar");
-            // Escucha el envío de datos
-            formAgregar.addEventListener("submit", async function (event) { // async permite usar await para que fetch(/post) no detenga la página
+            const modal = document.getElementById("modal-pokemon");
+            const formPokemon = document.getElementById("form-pokemon");
+            const inputId = document.getElementById("pokemon-id");
+            const inputNombre = document.getElementById("pokemon-nombre");
+            const inputImagen = document.getElementById("pokemon-imagen");
+            const preview = document.getElementById("preview");
+            const botonGuardar = document.getElementById("guardar");
+
+            // Muestra la imagen de la URL escrita dentro del recuadro de vista previa
+            function actualizarPreview() {
+                const url = inputImagen.value.trim();
+                preview.textContent = "";
+
+                if (!url) {
+                    preview.textContent = "Vista previa";
+                    return;
+                }
+
+                const img = document.createElement("img");
+                img.alt = "Vista previa";
+                img.src = url;
+                img.addEventListener("error", () => preview.textContent = "No se pudo cargar la imagen");
+                preview.appendChild(img);
+            }
+
+            inputImagen.addEventListener("input", actualizarPreview);
+
+            // Abre el modal; si recibe datos es para editar, si no, para agregar
+            function abrirModal(datos) {
+                formPokemon.reset();
+                inputId.value = datos ? datos.id : "";
+                inputNombre.value = datos ? datos.nombre : "";
+                inputImagen.value = datos ? datos.imagen : "";
+
+                document.getElementById("modal-titulo").textContent = datos ? "Editar pokemón" : "Agregar pokemón";
+                botonGuardar.textContent = datos ? "Guardar cambios" : "Agregar";
+
+                actualizarPreview();
+                modal.showModal();
+                inputNombre.focus();
+            }
+
+            document.getElementById("abrir-agregar").addEventListener("click", () => abrirModal());
+
+            document.querySelectorAll(".editar").forEach(function (boton) {
+                boton.addEventListener("click", function () {
+                    abrirModal({
+                        id: boton.dataset.id,
+                        nombre: boton.dataset.nombre,
+                        imagen: boton.dataset.imagen
+                    });
+                });
+            });
+
+            formPokemon.addEventListener("submit", async function (event) {
                 event.preventDefault(); // Evita que el formulario recargue la página
 
-                // Obtengo el nombre y la imagen
-                const nombre = document.getElementById("agregar-nombre").value;
-                const imagen = document.getElementById("agregar-imagen").value;
+                const id = inputId.value;
+                const editando = id !== "";
 
-                // Envía la petición al backend (fetch usa "/post") corresponde a @app.post("/post")
-                const respuesta = await fetch("/post", {
-                    method: "POST", // Metodo HTML
-                    headers: {"Content-Type": "application/json"},  // Indica el formato de datos
-                    body: JSON.stringify({  // Transforma los datos dados a formato JSON (lo que espera NewPokemon) para enviarlos
-                        name: nombre,
-                        image: imagen
-                    })
-                });
+                // Editar usa PUT /put/{id}; agregar usa POST /post
+                const url = editando ? `/put/${id}` : "/post";
+                const metodo = editando ? "PUT" : "POST";
 
-                // If para saber si todo salió bien
-                if(respuesta.ok) {
-                    alert("Pokemón agregado correctamente");
-                    location.reload()   // Recarga la página
-                } else {
-                    alert("Error al intentar agregar el Pokemón")
+                botonGuardar.disabled = true;   // Evita envíos dobles
+
+                let respuesta;
+                try {
+                    respuesta = await fetch(url, {
+                        method: metodo,
+                        headers: {"Content-Type": "application/json"},
+                        body: JSON.stringify({   // Lo que espera NewPokemon
+                            name: inputNombre.value.trim(),
+                            image: inputImagen.value.trim()
+                        })
+                    });
+                } catch (error) {
+                    // fetch solo lanza error si no hay conexión con el servidor
+                    toast("No se pudo conectar con el servidor", "error");
+                    botonGuardar.disabled = false;
+                    return;
                 }
-            });
-        </script>
 
-        <!-- Para editar un pokemon -->
-        <script>
-            // Obtengo todods los botones y el formulario
-            const botonesEditar = document.querySelectorAll(".editar");
-            const formEditar = document.getElementById("form-editar");
-
-            // Por cada boton
-            botonesEditar.forEach(function (boton) {
-                // Escuchador de clickeo
-                boton.addEventListener("click", function () {
-                    // Agrega en los inputs los valores del pokemón
-                    document.getElementById("editar-id").value = boton.dataset.id;
-                    document.getElementById("editar-nombre").value = boton.dataset.nombre;
-                    document.getElementById("editar-imagen").value = boton.dataset.imagen;
-
-                    // Muestra el titulo y el formulario, desactiva el hiddenn
-                    document.getElementById("titulo-editar").hidden = false
-                    formEditar.hidden = false;
-
-                    // Subir al inicio
-                    window.scrollTo(0,0);
-                });
-            });
-            
-            // Oculta el formulario de edicion si se cancela
-            document.getElementById("cancelar-edicion").addEventListener("click", function () {
-                document.getElementById("titulo-editar").hidden = true
-                formEditar.hidden = true;
-            });
-
-            formEditar.addEventListener("submit", async function (event) {
-                event.preventDefault()
-
-                const id = document.getElementById("editar-id").value;
-                const nombre = document.getElementById("editar-nombre").value;
-                const imagen = document.getElementById("editar-imagen").value;
-
-                const respuesta = await fetch(`/put/${id}`, {
-                    method: "PUT",
-                    headers: {"Content-Type": "application/json"},
-                    body: JSON.stringify({
-                        name: nombre,
-                        image: imagen
-                    })
-                });
-                
-                // If para saber si todo salió bien
-                if(respuesta.ok) {
-                    alert("Pokemón agregado correctamente");
-                    location.reload()   // Recarga la página
+                if (respuesta.ok) {
+                    toastTrasRecargar(editando ? "Pokemón actualizado correctamente" : "Pokemón agregado correctamente");
                 } else {
-                    alert("Error al intentar agregar el Pokemón")
+                    toast(await mensajeDeError(respuesta, editando ? "Error al actualizar el pokemón" : "Error al agregar el pokemón"), "error");
+                    botonGuardar.disabled = false;
                 }
             });
         </script>
 
         <!-- Para eliminar un pokemón -->
         <script>
-            // Obtengo todos los botones
-            const botonesEliminar = document.querySelectorAll(".eliminar");
-           
-            // Por cada boton
-            botonesEliminar.forEach(function (boton) {
-                // Escuchador de clickeo
-                boton.addEventListener("click", async function () {
-                    const id = boton.dataset.id;    // Obtengo el id del pokemon seleccionado
-                    const name = boton.dataset.nombre;
-                    const confirmar = confirm(`¿Quiere eliminar el pokemón ${name}?`); // Para confirmar la eliminación
+            const modalEliminar = document.getElementById("modal-eliminar");
+            const botonConfirmar = document.getElementById("confirmar-eliminar");
+            let porEliminar = null;   // Botón del pokemón que se quiere eliminar
 
-                    // Si no confirma termina la función
-                    if(!confirmar) {
-                        return;
-                    }
-
-                    // Mando la eliminación con fetch
-                    const respuesta = await fetch(`/delete/${id}`, {
-                        method: "DELETE"
-                    });
-                    
-                    if(respuesta.ok) {
-                        alert(`Pokemón ${name} eliminado correctamente`);
-                        location.reload();
-                    } else {
-                        alert("Error al intentar eliminar");
-                    }
+            document.querySelectorAll(".eliminar").forEach(function (boton) {
+                boton.addEventListener("click", function () {
+                    porEliminar = boton;
+                    document.getElementById("eliminar-nombre").textContent = boton.dataset.nombre;
+                    botonConfirmar.disabled = false;
+                    modalEliminar.showModal();
                 });
             });
-        </script>
 
+            botonConfirmar.addEventListener("click", async function () {
+                const id = porEliminar.dataset.id;
+                const name = porEliminar.dataset.nombre;
+                botonConfirmar.disabled = true;
+
+                let respuesta;
+                try {
+                    respuesta = await fetch(`/delete/${id}`, { method: "DELETE" });
+                } catch (error) {
+                    toast("No se pudo conectar con el servidor", "error");
+                    botonConfirmar.disabled = false;
+                    return;
+                }
+
+                modalEliminar.close();
+
+                if (respuesta.ok) {
+                    // Se quita la tarjeta con una animación, sin recargar la página
+                    const card = porEliminar.closest(".card");
+                    card.classList.add("removing");
+                    setTimeout(function () {
+                        card.remove();
+                        actualizarContador();
+                    }, 250);
+                    toast(`${name} eliminado correctamente`);
+                } else {
+                    toast(await mensajeDeError(respuesta, "Error al intentar eliminar"), "error");
+                }
+            });
+        </script>
     </body>
 </html>

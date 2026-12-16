@@ -70,3 +70,16 @@ def db_update_pokemon(id, name, image):
 
     finally:
         conn.close()
+
+def db_insert_many_pokemon(pokemon_list):
+    # Inserta muchos pokemones en una sola conexión y una sola transacción:
+    # o se guardan todos, o ninguno (evita una BD a medias)
+    conn = db_connect()
+
+    try:
+        with conn:  # Hace commit al final, o rollback si hay un error
+            conn.executemany("""INSERT OR IGNORE INTO pokemon (id, name, image)
+                                VALUES (?, ?, ?)""", pokemon_list)
+
+    finally:
+        conn.close()
